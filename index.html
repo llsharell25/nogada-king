@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>노가다 왕</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#111827;color:white;
+ font-family:Arial,sans-serif;
+}
+.app{max-width:480px;margin:auto;padding:16px}
+header{text-align:center;padding:15px}
+header h1{color:#facc15;margin:5px}
+.card{
+ background:#1f2937;border-radius:16px;
+ padding:17px;margin-bottom:14px;
+}
+.money{text-align:center}
+.money h1{font-size:32px;color:#facc15}
+.sub{color:#9ca3af;font-size:13px}
+.rank{color:#4ade80;font-weight:bold}
+.mine{text-align:center;padding:25px}
+.rock{
+ font-size:100px;background:none;border:0;
+ cursor:pointer;transition:.1s;
+}
+.rock:active{transform:scale(.8)}
+button{
+ border:0;border-radius:10px;
+ padding:12px;background:#facc15;
+ color:#111827;font-weight:bold;
+ cursor:pointer;
+}
+button:disabled{background:#4b5563;color:#999}
+.item{
+ display:flex;justify-content:space-between;
+ align-items:center;gap:8px;
+ padding:12px 0;border-bottom:1px solid #374151;
+}
+.item:last-child{border:0}
+.item button{min-width:85px}
+.tabs{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:7px;margin-bottom:15px;
+}
+.tabs button{
+ background:#374151;color:white;
+ font-size:13px;padding:12px 4px;
+}
+.tabs button.active{background:#eab308;color:#111}
+.panel{display:none}
+.panel.active{display:block}
+.progress{
+ height:9px;background:#374151;
+ border-radius:10px;margin-top:8px;
+ overflow:hidden;
+}
+.progress div{height:100%;background:#facc15}
+.stat{
+ display:grid;grid-template-columns:1fr 1fr;
+ gap:10px;text-align:center;
+}
+.stat div{background:#374151;padding:13px;border-radius:10px}
+.stat b{display:block;color:#facc15;margin-top:5px}
+.achievement{
+ padding:10px;background:#374151;
+ border-radius:10px;margin-bottom:8px;
+}
+.lock{opacity:.45}
+footer{text-align:center;color:#6b7280;font-size:12px;padding:20px}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+<h1>⛏️ 노가다 왕</h1>
+<p class="sub">무일푼에서 재벌까지!</p>
+</header>
+
+<div class="card money">
+<div class="sub">💰 현재 보유 자산</div>
+<h1 id="money">0원</h1>
+<div class="rank" id="rank">👷 초보 노가다꾼</div>
+<p class="sub" id="income">초당 수익 0원</p>
+</div>
+
+<div class="card stat">
+<div>👷 보유 일꾼<b id="workers">0명</b></div>
+<div>🏭 보유 공장<b id="factories">0개</b></div>
+<div>🏠 보유 부동산<b id="houses">0채</b></div>
+<div>🚗 보유 자동차<b id="cars">0대</b></div>
+</div>
+
+<div class="card mine">
+<h3>⛏️ 광산 채굴</h3>
+<button class="rock" onclick="mine()">🪨</button>
+<p id="power">한 번 채굴하면 1원!</p>
+<p class="sub">광물을 클릭해서 돈을 벌자!</p>
+</div>
+
+<div class="tabs">
+<button class="active" onclick="tab('work',this)">⛏️ 작업</button>
+<button onclick="tab('shop',this)">🛒 상점</button>
+<button onclick="tab('business',this)">🏢 사업</button>
+<button onclick="tab('land',this)">🌍 지역</button>
+<button onclick="tab('status',this)">📊 현황</button>
+<button onclick="tab('achieve',this)">🏆 업적</button>
+</div>
+
+<div id="work" class="panel active card">
+<h3>👷 작업장</h3>
+<div id="workList"></div>
+</div>
+
+<div id="shop" class="panel card">
+<h3>🛒 부자들의 쇼핑</h3>
+<div id="shopList"></div>
+</div>
+
+<div id="business" class="panel card">
+<h3>🏢 사업 확장</h3>
+<div id="businessList"></div>
+</div>
+
+<div id="land" class="panel card">
+<h3>🌍 새로운 광산 지역</h3>
+<div id="landList"></div>
+</div>
+
+<div id="status" class="panel card">
+<h3>📊 나의 재산 현황</h3>
+<div id="statusList"></div>
+</div>
+
+<div id="achieve" class="panel card">
+<h3>🏆 도전 과제</h3>
+<div id="achievementList"></div>
+</div>
+
+<div class="card">
+<h3>💾 게임 저장</h3>
+<p class="sub">게임은 자동으로 저장됩니다.</p>
+<button onclick="save()">지금 저장하기</button>
+<button onclick="reset()" style="background:#ef4444;color:white">초기화</button>
+</div>
+
+<footer>
+노가다 왕 v1.0<br>
+열심히 일해서 재벌이 되어보자!
+</footer>
+</div>
+
+<script>
+const initial={
+ money:0,power:1,
+ workers:0,factories:0,
+ houses:0,cars:0,companies:0,
+ regions:0,total:0,
+ savedAt:Date.now()
+};
+
+let d;
+
+try{
+ d=JSON.parse(localStorage.getItem("nogadaKing"));
+ if(!d || typeof d.money!=="number") throw Error();
+ d={...initial,...d};
+}catch(e){d={...initial};}
+
+const fmt=n=>Math.floor(n).toLocaleString("ko-KR")+"원";
+const buy=(cost)=>d.money>=cost;
+
+function income(){
+ return d.workers+
+ d.factories*10+
+ d.houses*20+
+ d.companies*100+
+ d.regions*50;
+}
+
+function mine(){
+ let gain=d.power*(1+d.regions*.5);
+ d.money+=gain;
+ d.total+=gain;
+ render();
+}
+
+function cost(base,count,rate){
+ return Math.floor(base*Math.pow(rate,count));
+}
+
+function purchase(type,base,rate,gain){
+ let count=d[type];
+ let price=cost(base,count,rate);
+ if(!buy(price))return;
+
+ d.money-=price;
+ d[type]++;
+ if(type==="cars")d.power+=5;
+ if(type==="companies")d.power+=10;
+ render();
+}
+
+function upgradePower(){
+ let price=cost(10,d.power-1,1.5);
+ if(!buy(price))return;
+ d.money-=price;
+ d.power++;
+ render();
+}
+
+function render(){
+ document.getElementById("money").innerText=fmt(d.money);
+ document.getElementById("income").innerText=
+ "초당 수익 "+fmt(income());
+
+ document.getElementById("power").innerText=
+ "한 번 채굴하면 "+fmt(d.power*(1+d.regions*.5));
+
+ document.getElementById("workers").innerText=d.workers+"명";
+ document.getElementById("factories").innerText=d.factories+"개";
+ document.getElementById("houses").innerText=d.houses+"채";
+ document.getElementById("cars").innerText=d.cars+"대";
+
+ let rank="👷 초보 노가다꾼";
+ if(d.total>=1000000000000)rank="👑 전설의 재벌";
+ else if(d.total>=100000000)rank="💎 대기업 회장";
+ else if(d.total>=10000000)rank="🏢 건설회사 사장";
+ else if(d.total>=1000000)rank="🏭 광산 사장";
+ else if(d.total>=100000)rank="💰 부자";
+ else if(d.total>=10000)rank="👨‍🔧 숙련 노동자";
+
+ document.getElementById("rank").innerText=rank;
+
+ document.getElementById("workList").innerHTML=`
+ ${item("곡괭이 강화","채굴력 +1",cost(10,d.power-1,1.5),"upgradePower()")}
+ ${item("일꾼 고용","초당 +1원",cost(25,d.workers,1.5),"purchase('workers',25,1.5)")}
+ ${item("공장 건설","초당 +10원",cost(500,d.factories,1.8),"purchase('factories',500,1.8)")}
+ `;
+
+ document.getElementById("shopList").innerHTML=`
+ ${item("🏠 아파트 구매","초당 +20원",cost(2000,d.houses,1.7),"purchase('houses',2000,1.7)")}
+ ${item("🚗 자동차 구매","채굴력 +5",cost(1000,d.cars,1.8),"purchase('cars',1000,1.8)")}
+ `;
+
+ document.getElementById("businessList").innerHTML=`
+ ${item("🏢 건설회사 설립","초당 +100원 / 채굴력 +10",cost(10000,d.companies,2),"purchase('companies',10000,2)")}
+ `;
+
+ const lands=[
+ ["⛰️ 산악 광산",50000],
+ ["🌲 숲속 광산",500000],
+ ["🏜️ 사막 광산",5000000],
+ ["💎 다이아 광산",50000000],
+ ["🌋 황금
